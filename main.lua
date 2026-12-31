@@ -4,6 +4,7 @@ local DAMPING = 4
 local WIDTH, HEIGHT
 local dude = { x = 0, y = 0, vx = 0, vy = 0, ax = 0, ay = 0, w = UNIT, h = UNIT }
 local dirX, dirY = 0, 0
+local trail = {}
 
 local controls = {
 	w = { axis = "y", dir = -1, opposite = "s" },
@@ -30,8 +31,23 @@ local function bounce(pos, vel, size, limit)
 	return pos, vel
 end
 
+local function flatten(tbl, out)
+	out = out or {}
+	for i = 1, #tbl do
+    	local v = tbl[i]
+		if type(v) == "table" then
+			flatten(v, out)
+		else
+			out[#out + 1] = v
+		end
+	end
+	return out
+end
+
 function love.load()
 	WIDTH, HEIGHT = love.graphics.getDimensions()
+	table.insert(trail, {dude.x, dude.y})
+
 end
 
 function love.keypressed(key)
@@ -68,10 +84,15 @@ function love.update(dt)
 
 	dude.x, dude.vx = bounce(dude.x + dude.vx * dt, dude.vx, dude.w, WIDTH)
 	dude.y, dude.vy = bounce(dude.y + dude.vy * dt, dude.vy, dude.h, HEIGHT)
+	table.insert(trail, {dude.x, dude.y})
+	while #trail > 10 do
+		table.remove(trail)
+	end
 end
 
 function love.draw()
 	love.graphics.setColor(1, 1, 1)
+	love.graphics.line(unpack(trail))
 	love.graphics.print(("Accel: %.0f Velocity: %.0f"):format(dude.ax, dude.vx), 50, 50)
 
 	love.graphics.setColor(1, 0, 1)
